@@ -12,7 +12,7 @@ rights holder and want something removed, open an issue and it will be taken dow
 - `index.html` – the whole app (single file).
 - `schema.sql` – database setup for accounts (Supabase SQL editor); `security.sql` – login lockout,
   sign-up throttle and account deletion (already included at the end of `schema.sql`); `board.sql` – leaderboard
-  (points can only grow at human speed: 1 per second, 1,200 per day); `reset.sql` – restart for the June 2025 booklet
+  (points can only grow at human speed: 1 per second, 1,200 per day); `reset.sql` – restart done for the June 2025 booklet (the October 2026 booklet replaced it without a reset)
   (backs up and clears progress and stats; accounts stay).
 
 Accounts store only a username, a bcrypt password hash, study progress and per-checklist mistake
