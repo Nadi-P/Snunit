@@ -1418,306 +1418,106 @@ function renderTestMenu(){
 }
 
 // ---------- Map of the Snunit training areas ----------
-// Coordinates are pixels on map.webp (1456×1467): מפת אזורי סנוניות, פברואר 2026, 1:90,000.
+// Pixels on map.webp (1456×1467): מפת אזורי סנוניות, פברואר 2026, 1:90,000. ground.webp is the same map without the area numbers.
+// r = the height blocks (ft) the area may be flown in.
 const MAP={w:1456,h:1467,
   areas:[
-    {id:'601',x:240,y:1050,alt:'4,200–6,000 · 2,000–3,700'},
-    {id:'602',x:335,y:818,alt:'4,200–6,000 · 2,000–3,700'},
-    {id:'603',x:532,y:600,alt:'4,200–6,000 · 2,000–3,700'},
-    {id:'604',x:826,y:652,alt:'4,200–6,000 · 2,000–3,700'},
-    {id:'605',x:751,y:920,alt:'4,200–6,000 · 2,000–3,700'},
-    {id:'606',x:1021,y:1040,alt:'3,000–5,000'},
-    {id:'607',x:876,y:275,alt:'4,200–6,000 · 2,000–3,700'},
-    {id:'681',x:1296,y:568,alt:'3,500–6,000'}],
-  pts:[
-    {n:'בסיס חצרים',x:800,y:1377,base:true},{n:'קו מתח',x:543,y:1247},{n:'רנן',x:545,y:1072},{n:'מלילות',x:537,y:881},{n:'בית הגדי',x:571,y:789},
-    {n:'סעד',x:344,y:611},{n:'פטיש',x:424,y:1130},{n:'צומת מעון',x:41,y:1170},{n:'ברוש',x:609,y:970},{n:'בטחה',x:650,y:1089},
-    {n:'תפרח',x:756,y:1121},{n:'גשר',x:705,y:1274},{n:'תימן',x:934,y:1257},{n:'אשל הנשיא',x:861,y:1090},{n:'משמר הנגב',x:901,y:957},
-    {n:'שובל',x:1006,y:809},{n:'בית קמה',x:1068,y:686},{n:'רוחמה',x:874,y:504},{n:'מחלף מאחז',x:1114,y:440}],
-  // a→b in the direction each arrow points; c = arrow colour (r = exit from the base, g = return).
-  routes:[
-    {a:'בסיס חצרים',b:'תימן',alt:'2,000',c:'r'},{a:'תימן',b:'אשל הנשיא',alt:'3,000',c:'r'},{a:'אשל הנשיא',b:'משמר הנגב',alt:'3,000',c:'r'},
-    {a:'משמר הנגב',b:'שובל',alt:'3,000',c:'r'},{a:'שובל',b:'בית קמה',alt:'3,000',c:'r'},{a:'בית קמה',b:'מחלף מאחז',alt:'4,200',c:'r'},
-    {a:'בסיס חצרים',b:'קו מתח',alt:'1,500',c:'r'},{a:'קו מתח',b:'רנן',alt:'2,500–3,500',c:'r'},{a:'רנן',b:'בית הגדי',alt:'2,500–3,500',c:'r'},
-    {a:'בית קמה',b:'שובל',alt:'2,500',c:'g'},{a:'שובל',b:'משמר הנגב',alt:'2,000/2,500/3,500',c:'g'},{a:'משמר הנגב',b:'אשל הנשיא',alt:'2,000/2,500',c:'g'},
-    {a:'אשל הנשיא',b:'תפרח',alt:'2,000',c:'g'},{a:'תפרח',b:'גשר',alt:'2,000',c:'g'},
-    {a:'רוחמה',b:'בית קמה',alt:'2,500',c:'g'},
-    {a:'סעד',b:'בית הגדי',alt:'2,000',c:'g'},{a:'צומת מעון',b:'פטיש',alt:'2,000',c:'g'},{a:'פטיש',b:'רנן',alt:'2,000',c:'g'},{a:'רנן',b:'בטחה',alt:'2,000',c:'g'},
-    {a:'בית הגדי',b:'ברוש',alt:'2,000',c:'g'},{a:'מלילות',b:'ברוש',alt:'2,000',c:'g'},
-    {a:'ברוש',b:'בטחה',alt:'2,000',c:'g'},{a:'בטחה',b:'גשר',alt:'2,000',c:'g'}],
-  other:[]};
-// The corridors, built from the legs above. Lessons fly these in order. Arrows from or into an area are listed in the tips.
-const CORR=[
-  {id:'eout',c:'r',side:'מזרחי',pts:['בסיס חצרים','תימן','אשל הנשיא','משמר הנגב','שובל','בית קמה','מחלף מאחז'],to:'606, 607, 681',
-    tip:'מהבסיס לתימן ב-2,000, ומשם צפונה ב-3,000: אשל הנשיא, משמר הנגב, שובל ובית קמה. מבית קמה למחלף מאחז ב-4,200. יציאות לאזורים: מאשל הנשיא ל-606 ב-3,000, מבית קמה ל-607 ב-3,000 ול-681 ב-3,000, וממחלף מאחז ל-607 ב-4,200.'},
-  {id:'wout',c:'r',side:'מערבי',pts:['בסיס חצרים','קו מתח','רנן','בית הגדי'],to:'601, 602, 603, 604, 605',
-    tip:'מהבסיס מערבה ב-1,500 ומשם צפונה לקו מתח, לרנן ב-2,500–3,500 ולבית הגדי (הקטע העליון, ליד מלילות, מסומן 2,500–5,000). חיצים אדומים לאזורים: מרנן ל-601, ל-602 ול-605, מהקטע שליד מלילות ל-605, ומבית הגדי ל-603 ול-604.'},
-  {id:'eback',c:'g',side:'מזרחי',pts:['בית קמה','שובל','משמר הנגב','אשל הנשיא','תפרח','גשר'],to:'הבסיס',
-    tip:'מבית קמה לשובל ב-2,500, משובל למשמר הנגב ב-2,000/2,500/3,500, ממשמר הנגב לאשל הנשיא ב-2,000/2,500, ואז ב-2,000 דרך תפרח לגשר, ומגשר לבסיס בקו המקווקו. כניסות מהאזורים: מ-607 לרוחמה ב-2,500/4,200 ומרוחמה לבית קמה ב-2,500, מ-681 לבית קמה ב-2,500, מ-604 לשובל ב-2,000/4,200, מ-605 לשובל ב-4,200, מ-606 למשמר הנגב ב-3,500, ומ-605 לתפרח ב-2,000.'},
-  {id:'wback',c:'g',side:'מערבי',pts:['צומת מעון','פטיש','רנן','בטחה','גשר'],to:'הבסיס',
-    tip:'החזרה המערבית כולה ב-2,000: מצומת מעון לפטיש, לרנן, לבטחה ולגשר. מ-601 נכנסים לפטיש ב-2,000 או לצומת מעון ב-4,200. מ-602 נכנסים למלילות ב-2,000 או לסעד ב-4,200. מ-603 נכנסים לסעד ב-4,200 או לבית הגדי ב-2,000. מסעד לבית הגדי, מבית הגדי או ממלילות לברוש, ומברוש לבטחה – הכול ב-2,000.'}];
-const AREA_TIP='601 עד 605 ו-607 זהים: בלוק עליון 4,200–6,000 ובלוק תחתון 2,000–3,700. 606: 3,000–5,000. 681: 3,500–6,000.';
-const ALT_POOL=['4,200–6,000 · 2,000–3,700','2,000–3,700','3,000–5,000','3,500–6,000','3,000–4,500','4,000–6,000','4,200–6,000','3,000–4,000'];
-const RALT_POOL=['1,500','2,000','2,500','3,000','3,500','4,200','2,500–3,500','2,500–5,000','2,000/2,500','2,000/2,500/3,500','2,500/4,200','2,000/4,200'];
-const ptBy=n=>MAP.pts.find(p=>p.n===n);
+    {id:'601',x:240,y:1050,r:[[4200,6000],[2000,3700]]},
+    {id:'602',x:335,y:818,r:[[4200,6000],[2000,3700]]},
+    {id:'603',x:532,y:600,r:[[4200,6000],[2000,3700]]},
+    {id:'604',x:826,y:652,r:[[4200,6000],[2000,3700]]},
+    {id:'605',x:751,y:920,r:[[4200,6000],[2000,3700]]},
+    {id:'606',x:1021,y:1040,r:[[3000,5000]]},
+    {id:'607',x:876,y:275,r:[[4200,6000],[2000,3700]]},
+    {id:'681',x:1296,y:568,r:[[3500,6000]]}],
+  // in = inside the area's border; otherwise the town is next to it.
+  towns:[
+    {n:'טל-אור',x:250,y:1018,a:'601',in:1},{n:'פטיש',x:395,y:1107,a:'601'},{n:'רעים',x:120,y:905,a:'601'},{n:'אורים',x:305,y:1202,a:'601'},
+    {n:'שוקדה',x:307,y:782,a:'602',in:1},{n:'זמרת',x:380,y:682,a:'602',in:1},{n:'נתיבות',x:445,y:732,a:'602',in:1},{n:'תושייה',x:330,y:715,a:'602',in:1},
+    {n:'יכיני',x:550,y:557,a:'603',in:1},{n:'ניר משה',x:610,y:554,a:'603',in:1},{n:'זרועה',x:620,y:626,a:'603',in:1},{n:'תקומה',x:490,y:676,a:'603',in:1},
+    {n:'ניר עקיבא',x:735,y:586,a:'604',in:1},{n:'שדה צבי',x:897,y:658,a:'604',in:1},{n:'אשבול',x:750,y:681,a:'604',in:1},{n:'קלחים',x:785,y:639,a:'604',in:1},
+    {n:'תדהר',x:665,y:911,a:'605',in:1},{n:'תאשור',x:645,y:931,a:'605',in:1},
+    {n:'גבעות בר',x:1052,y:1000,a:'606',in:1},{n:'באר שבע',x:1086,y:1332,a:'606'},{n:'להבים',x:1221,y:972,a:'606'},
+    {n:'זוהר',x:835,y:128,a:'607',in:1},{n:'שדה דוד',x:800,y:206,a:'607',in:1},{n:'תלמים',x:762,y:242,a:'607',in:1},{n:'קריית גת',x:1051,y:62,a:'607'},{n:'אחוזם',x:1065,y:275,a:'607'},
+    {n:'שומריה',x:1415,y:715,a:'681',in:1},{n:'דבירה',x:1315,y:782,a:'681',in:1}]};
+const fmtFt=n=>n.toLocaleString('en-US');
+MAP.areas.forEach(a=>a.alt=a.r.map(([l,h])=>`${fmtFt(l)}–${fmtFt(h)}`).join(' · '));
+const areaBy=id=>MAP.areas.find(a=>a.id===id);
+const canFly=(a,h)=>a.r.some(([l,t])=>h>=l&&h<=t);
+const ALT_POOL=['4,200–6,000 · 2,000–3,700','2,000–3,700','3,000–5,000','3,500–6,000','4,200–6,000','3,000–4,500','4,000–6,000','2,000–5,000'];
+const EDGE_POOL=['2,000','2,500','3,000','3,500','3,700','4,200','5,000','6,000'];
 const ltr=v=>/\d/.test(v)?`<bdi dir="ltr">${escS(v)}</bdi>`:escS(v); // keep "2,500–3,500" in reading order inside Hebrew text
-const legOf=(a,b)=>MAP.routes.find(r=>r.a===a&&r.b===b);
-const colName=c=>c==='r'?'אדום':'ירוק', colHex=c=>c==='r'?'#e0322b':'#1f9a3a';
-// On the Snunit area map, red arrows lead out of the base to the areas and green arrows lead back.
-const dirOf=c=>c==='r'?'יציאה':'חזרה';
-const corrName=k=>`מסדרון ${k.side} · ${dirOf(k.c)}`;
-const DIRS=['מזרחה','צפון-מזרחה','צפונה','צפון-מערבה','מערבה','דרום-מערבה','דרומה','דרום-מזרחה'];
-const dirWord=(a,b)=>DIRS[((Math.round(Math.atan2(a.y-b.y,b.x-a.x)/(Math.PI/4))%8)+8)%8];
-const near=(o,k=2)=>MAP.pts.filter(p=>p!==o).map(p=>({p,d:Math.hypot(p.x-o.x,p.y-o.y)})).sort((a,b)=>a.d-b.d).slice(0,k).map(x=>x.p);
-// A short "why" for any point or area, used after every answer.
-function explainPt(p){
-  const out=[];
-  for(const k of CORR){ const i=k.pts.indexOf(p.n); if(i<0) continue;
-    const prev=k.pts[i-1], next=k.pts[i+1], lg=next&&legOf(p.n,next);
-    out.push(`<b>${escS(corrName(k))}</b> (${colName(k.c)}): ${prev?`אחרי ${escS(prev)}`:'נקודת הפתיחה'}${next?`, ואז ${escS(next)} ${dirWord(p,ptBy(next))} ב-${ltr(lg.alt)}`:' – סוף המסדרון'}.`); }
-  if(!out.length){ const [a,b]=near(p); out.push(`נמצאת ${dirWord(a,p)} ל${escS(a.n)} ו${dirWord(b,p)} ל${escS(b.n)}.`); }
-  if(p.town) out.push(`<span class="dim">ליד ${escS(p.town)} – על המפה כתוב גם ${escS(p.town)} בקטן; שם הנקודה הוא ${escS(p.n)}.</span>`);
-  return out.join('<br>');
-}
-function explainArea(a){ const [p,q]=near(a); return `אזור ${a.id}: ${ltr(a.alt)}. נמצא ליד ${escS(p.n)} ו${escS(q.n)}.<br><span class="dim">${AREA_TIP}</span>`; }
-
-let MS={mode:'study', zoom:1, routes:true, sel:null, q:null, score:0, n:0, tour:null, build:null, blank:null, busy:false};
-const PLANE_SVG='<path d="M0,-24 L5,-7 L24,2 L24,7 L5,3 L3,16 L10,21 L10,25 L0,22 L-10,25 L-10,21 L-3,16 L-5,3 L-24,7 L-24,2 L-5,-7 Z" fill="#ffb020" stroke="#1a1206" stroke-width="2.5"/>';
-function legLine(a,b,c,dash){ const dx=b.x-a.x, dy=b.y-a.y, L=Math.hypot(dx,dy), ux=dx/L, uy=dy/L;
-  return `<line x1="${a.x+ux*18}" y1="${a.y+uy*18}" x2="${b.x-ux*22}" y2="${b.y-uy*22}" stroke="${colHex(c)}" stroke-width="8" stroke-linecap="round" ${dash?'stroke-dasharray="4 16"':''} opacity=".85" marker-end="url(#ah${c})"/>`; }
-function mapSVG(marks, o={}){
-  const rt=o.routes?MAP.routes.map(r=>legLine(ptBy(r.a),ptBy(r.b),r.c)).join(''):'';
-  return `<svg viewBox="0 0 ${MAP.w} ${MAP.h}" class="mapsvg" style="width:${MS.zoom*100}%" id="msvg">
-    <defs>${['r','g'].map(c=>`<marker id="ah${c}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${colHex(c)}"/></marker>`).join('')}
-      <filter id="mblur"><feGaussianBlur stdDeviation="9"/></filter></defs>
-    <image href="map.webp" width="${MAP.w}" height="${MAP.h}" ${o.blur?'filter="url(#mblur)"':''}/>${rt}${marks}
-    ${o.dots?MAP.pts.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="13" fill="#fff" stroke="#123" stroke-width="4"/>`).join(''):''}
-    ${o.tapAll?MAP.areas.map(a=>`<circle cx="${a.x}" cy="${a.y}" r="46" fill="transparent" data-ar="${a.id}" class="tap"/>`).join('')+MAP.pts.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="30" fill="transparent" data-pt="${p.n}" class="tap"/>`).join(''):''}
-    ${o.plane?`<g id="mplane" transform="translate(${o.plane.x} ${o.plane.y}) rotate(${o.plane.r||0})">${PLANE_SVG}</g>`:''}</svg>`;
-}
-const ring=(x,y,r,col='#ffb020')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${col}" stroke-width="9" class="ring"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#000" stroke-width="2" opacity=".5"/>`;
-const label=(x,y,t,col='#0b2a4a')=>`<text x="${x}" y="${y-30}" text-anchor="middle" font-size="40" font-weight="700" fill="${col}" stroke="#fff" stroke-width="10" paint-order="stroke" font-family="Heebo,Arial">${escS(t)}</text>`;
 const four=(right,pool)=>shuffle([right, ...shuffle([...new Set(pool)].filter(x=>x!==right)).slice(0,3)]);
-// map tap → nearest reporting point (or area) in map pixels
-function svgPt(e){ const svg=document.getElementById('msvg'), pt=svg.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); }
-function nearestPt(m, lim=55){ let best=null, d=lim; for(const p of MAP.pts){ const k=Math.hypot(p.x-m.x,p.y-m.y); if(k<d){ d=k; best=p; } } return best; }
-
-// ---- quick review (random questions) ----
-function newMapQ(){
-  const T=['alt','whichArea','whichPt','loc','route','loc','whichPt'], t=T[Math.floor(Math.random()*T.length)];
-  if(t==='alt'){ const a=shuffle(MAP.areas.slice())[0]; return {t,key:'alt'+a.id,a,txt:`באילו גבהים עובדים באזור ${a.id}?`,opts:four(a.alt,ALT_POOL),ans:a.alt,why:explainArea(a)}; }
-  if(t==='whichArea'){ const a=shuffle(MAP.areas.slice())[0]; return {t,key:'wa'+a.id,a,txt:'איזה אזור מסומן?',opts:four(a.id,MAP.areas.map(x=>x.id)),ans:a.id,why:explainArea(a)}; }
-  if(t==='whichPt'){ const p=shuffle(MAP.pts.slice())[0]; return {t,key:'wp'+p.n,p,txt:'איזו נקודה מסומנת?',opts:four(p.n,near(p,5).map(x=>x.n)),ans:p.n,why:explainPt(p)}; }
-  if(t==='loc'){ const p=shuffle(MAP.pts.slice())[0]; return {t,key:'lp'+p.n,p,txt:`גע במפה בנקודה: ${p.n}`,ans:p.n,why:explainPt(p)}; }
-  const r=shuffle(MAP.routes.slice())[0];
-  return {t,key:'rt'+r.a+r.b,r,txt:`באיזה גובה ברגל ${r.a} ← ${r.b}? (חץ ${colName(r.c)})`,opts:four(r.alt,RALT_POOL),ans:r.alt,why:explainPt(ptBy(r.a))};
+function explainArea(a){
+  const tw=MAP.towns.filter(t=>t.a===a.id), inT=tw.filter(t=>t.in).map(t=>t.n), nearT=tw.filter(t=>!t.in).map(t=>t.n);
+  return `<b>אזור ${a.id}</b> · גבהים: ${a.r.map(([l,h])=>ltr(fmtFt(l)+'–'+fmtFt(h))).join(' וגם ')}`+(a.r.length>1?`<br>אסור: ${ltr('3,700–4,200')} (הפער בין הבלוקים)`:'')+
+    (inT.length?`<br>בתוך האזור: ${escS(inT.join(', '))}.`:'')+(nearT.length?`<br>ליד האזור: ${escS(nearT.join(', '))}.`:'');
 }
 
-// ---- the tab ----
-const MODES=[['study','לימוד חופשי'],['tour','סיור מודרך ✈'],['build','בנה מסלול'],['blank','מפה עיוורת'],['quiz','חזרה מהירה']];
+let MS={zoom:1, q:null, score:0, n:0, streak:0, recent:[]};
+const ring=(x,y,r,col='#ffb020')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${col}" stroke-width="9" class="ring"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#000" stroke-width="2" opacity=".5"/>`;
+// clean = ground.webp (no area numbers), used while a question is open.
+function mapSVG(marks, clean){
+  return `<svg viewBox="0 0 ${MAP.w} ${MAP.h}" class="mapsvg" style="width:${MS.zoom*100}%" id="msvg">
+    <image href="${clean?'ground.webp':'map.webp'}" width="${MAP.w}" height="${MAP.h}"/>${marks}</svg>`;
+}
+
+// One question about the map: heights, areas and towns.
+function newMapQ(){
+  const T=['alt','alt','can','can','yn','yn','edge','which','which','townArea','townArea','areaTown','areaTown'];
+  for(let tries=0;tries<40;tries++){
+    const t=pick(T), a=pick(MAP.areas), q=mkQ(t,a);
+    if(q && !MS.recent.includes(q.key)){ MS.recent=[q.key,...MS.recent].slice(0,8); return q; }
+  }
+  return mkQ('alt',pick(MAP.areas));
+}
+function mkQ(t,a){
+  if(t==='alt') return {t,key:'alt'+a.id,a,txt:`באילו גבהים מותר לטוס באזור ${a.id}?`,opts:four(a.alt,ALT_POOL),ans:a.alt};
+  if(t==='edge'){ const top=Math.random()<.5, v=fmtFt(top?Math.max(...a.r.map(r=>r[1])):Math.min(...a.r.map(r=>r[0])));
+    return {t,key:'edge'+top+a.id,a,txt:top?`מה הגובה המרבי באזור ${a.id}?`:`מה הגובה הנמוך ביותר באזור ${a.id}?`,opts:four(v,EDGE_POOL),ans:v}; }
+  if(t==='yn'){ const h=pick([2500,3000,3200,3600,3800,4000,4500,5500]), ok=canFly(a,h);
+    return {t,key:'yn'+a.id+h,a,txt:`באזור ${a.id} – מותר לטוס ב-${fmtFt(h)} רגל?`,opts:['כן','לא'],ans:ok?'כן':'לא',fixed:1}; }
+  if(t==='can'){ const h=pick([2500,3000,3200,3800,4000,5500,5800]), A=MAP.areas.filter(x=>canFly(x,h)), B=MAP.areas.filter(x=>!canFly(x,h));
+    if(A.length && B.length>=3){ const r=pick(A); return {t,key:'can'+h,a:r,txt:`באיזה אזור מותר לטוס ב-${fmtFt(h)} רגל?`,opts:shuffle([r.id,...shuffle(B).slice(0,3).map(x=>x.id)]),ans:r.id}; }
+    if(B.length && A.length>=3){ const r=pick(B); return {t,key:'cant'+h,a:r,txt:`באיזה אזור אסור לטוס ב-${fmtFt(h)} רגל?`,opts:shuffle([r.id,...shuffle(A).slice(0,3).map(x=>x.id)]),ans:r.id}; }
+    return null; }
+  if(t==='which') return {t,key:'wa'+a.id,a,txt:'איזה אזור מסומן במפה?',opts:four(a.id,MAP.areas.map(x=>x.id)),ans:a.id,mark:'a'};
+  if(t==='townArea'){ const tw=MAP.towns.filter(x=>x.a===a.id&&x.in); if(!tw.length) return null; const w=pick(tw);
+    return {t,key:'ta'+w.n,a,w,txt:`באיזה אזור נמצא היישוב ${w.n}? (מסומן במפה)`,opts:four(a.id,MAP.areas.map(x=>x.id)),ans:a.id,mark:'w'}; }
+  if(t==='areaTown'){ const w=pick(MAP.towns.filter(x=>x.a===a.id)), far=MAP.towns.filter(x=>{ const b=areaBy(x.a); return Math.hypot(b.x-a.x,b.y-a.y)>380; });
+    return {t,key:'at'+a.id+w.n,a,w,txt:`איזה יישוב נמצא באזור ${a.id} או לידו?`,opts:four(w.n,far.map(x=>x.n)),ans:w.n}; }
+}
+
+// ---- the tab: the map, one question beside it, and the areas table below ----
 function renderMap(){
-  if(!S.arrowsOk) return renderArrowSetup();
-  const m=MS.mode;
-  const view=m==='study'?mapStudyView():m==='tour'?tourView():m==='build'?buildView():m==='blank'?blankView():quizView();
-  V.innerHTML=`<div class="pick" style="margin-bottom:10px">${MODES.map(([k,t])=>`<button class="${m===k?'on':''}" data-mm="${k}">${t}</button>`).join('')}</div>
-    <div class="row" style="margin-bottom:8px">${m==='study'?`<label class="mute" style="font-size:13px"><input type="checkbox" id="mrt" ${MS.routes?'checked':''}> הצג צירים</label>`:''}<span class="grow"></span>
-      <span class="chip" style="font-size:12px"><span style="color:#e0322b">●</span> יציאה · <span style="color:#1f9a3a">●</span> חזרה</span><button class="btn" id="mzo" aria-label="הקטן">−</button><button class="btn" id="mzi" aria-label="הגדל">+</button></div>
-    <div class="mapgrid"><div class="mapbox" id="mbox">${view.svg}</div><div class="panel rivets mapside" id="mside">${view.side}</div></div>${view.below||''}`;
-  V.querySelectorAll('[data-mm]').forEach(b=>b.onclick=()=>{ MS.mode=b.dataset.mm; MS.sel=null; MS.q=null; MS.busy=false; if(['tour','build'].includes(MS.mode)&&innerWidth<760&&MS.zoom<2) MS.zoom=2.2; renderMap(); });
-  const mrt=document.getElementById('mrt'); if(mrt) mrt.onchange=e=>{ MS.routes=e.target.checked; renderMapKeep(); };
+  const q=MS.q||(MS.q=newMapQ());
+  let marks='';
+  if(q.done){ marks=ring(q.a.x,q.a.y,70,q.ok?'#3dd283':'#ffb020'); if(q.w) marks+=ring(q.w.x,q.w.y,26,'#e0322b'); }
+  else if(q.mark==='a') marks=ring(q.a.x,q.a.y,70);
+  else if(q.mark==='w') marks=ring(q.w.x,q.w.y,26);
+  const side=`<div class="row"><span class="mute mono grow" style="font-size:13px">${MS.n} שאלות · ${MS.score} נכונות</span>${MS.streak>1?`<span class="chip">🔥 ${MS.streak}</span>`:''}</div>
+    <div style="font-size:20px;font-weight:700;margin:8px 0">${escS(q.txt)}</div>
+    <div class="opts">${q.opts.map((o,k)=>{ let c=''; if(q.done){ if(o===q.ans) c='right'; else if(k===q.pk) c='wrong'; } return `<button class="${c}" data-mo="${k}" ${q.done?'disabled':''}>${/^\d{3}$/.test(o)?'אזור '+o:ltr(o)}</button>`; }).join('')}</div>
+    ${q.done?`<p style="margin:10px 0 0;font-weight:700;color:${q.ok?'var(--arc-green)':'var(--arc-red)'}">${q.ok?'✓ נכון':'✗ לא נכון'}</p><p style="font-size:14px;margin:4px 0 0">${explainArea(q.a)}</p><button class="btn pri" id="mnext" style="margin-top:10px">הבא</button>`
+      :'<p class="dim" style="font-size:13px;margin:10px 0 0">מספרי האזורים מוסתרים עד שעונים. אפשר להגדיל את המפה.</p>'}`;
+  V.innerHTML=`<div class="row" style="margin-bottom:8px"><b class="grow">מפת אזורי סנוניות</b><button class="btn" id="mzo" aria-label="הקטן">−</button><button class="btn" id="mzi" aria-label="הגדל">+</button></div>
+    <div class="mapgrid"><div class="mapbox" id="mbox">${mapSVG(marks,!q.done)}</div><div class="panel rivets mapside" id="mside">${side}</div></div>
+    <div class="sec-title"><h2>אזורים, גבהים ויישובים</h2>${S.mapBest&&S.mapBest.n?`<span class="mute" style="font-size:13px">דיוק כולל: ${Math.round(100*S.mapBest.o/S.mapBest.n)}%</span>`:''}</div>
+    <div class="panel"><table class="mtab"><tr><th>אזור</th><th>גבהים (רגל)</th><th>יישובים</th></tr>${MAP.areas.map(a=>`<tr><td class="mono"><b>${a.id}</b></td><td class="mono" style="white-space:nowrap">${a.r.map(([l,h])=>ltr(fmtFt(l)+'–'+fmtFt(h))).join('<br>')}</td><td style="font-size:13px">${escS(MAP.towns.filter(t=>t.a===a.id).map(t=>t.in?t.n:t.n+' (ליד)').join(', '))}</td></tr>`).join('')}</table>
+    <p class="mute" style="font-size:13px;margin:8px 0 0">באזורים עם שני בלוקים אסור לטוס בין ${ltr('3,700')} ל-${ltr('4,200')}.</p></div>`;
   const zoom=z=>{ const box=document.getElementById('mbox'), cx=(box.scrollLeft+box.clientWidth/2)/box.scrollWidth, cy=(box.scrollTop+box.clientHeight/2)/box.scrollHeight;
     MS.zoom=Math.max(1,Math.min(4,z)); renderMap(); const b2=document.getElementById('mbox'); b2.scrollLeft=cx*b2.scrollWidth-b2.clientWidth/2; b2.scrollTop=cy*b2.scrollHeight-b2.clientHeight/2; };
   document.getElementById('mzi').onclick=()=>zoom(MS.zoom*1.6);
   document.getElementById('mzo').onclick=()=>zoom(MS.zoom/1.6);
-  view.bind&&view.bind();
-  if(view.focus && MS.zoom>1){ const box=document.getElementById('mbox'), svg=document.getElementById('msvg'), k=svg.clientWidth/MAP.w;
-    box.scrollLeft=view.focus.x*k-box.clientWidth/2; box.scrollTop=view.focus.y*k-box.clientHeight/2; }
+  V.querySelectorAll('[data-mo]').forEach(b=>b.onclick=()=>{ if(q.done) return; q.pk=+b.dataset.mo; q.ok=q.opts[q.pk]===q.ans; mapAnswer(q); });
+  const nx=document.getElementById('mnext'); if(nx) nx.onclick=()=>{ MS.q=null; renderMapKeep(); };
+  // zoomed in: keep the marked spot in view
+  const f=q.done||q.mark?(q.w&&(q.mark==='w'||q.done)?q.w:q.a):null;
+  if(f && MS.zoom>1){ const box=document.getElementById('mbox'), k=document.getElementById('msvg').clientWidth/MAP.w; box.scrollLeft=f.x*k-box.clientWidth/2; box.scrollTop=f.y*k-box.clientHeight/2; }
 }
-function renderMapKeep(){ const b=document.getElementById('mbox'), l=b?b.scrollLeft:0, t=b?b.scrollTop:0, y=scrollY, follow=(MS.mode==='tour'&&MS.tour)||(MS.mode==='build'&&MS.build); renderMap(); const b2=document.getElementById('mbox'); if(b2&&!follow){ b2.scrollLeft=l; b2.scrollTop=t; } scrollTo({top:y}); }
-function renderArrowSetup(wrong){
-  // a first question before the lessons: what do the arrow colors mean?
-  V.innerHTML=`<div class="panel rivets" id="arq"><div class="eyebrow">שאלה ראשונה</div><h2 style="font-size:22px;margin:4px 0">מה מסמנים צבעי החצים במפה?</h2>
-    <p class="mute">במפת אזורי סנוניות יש חצים אדומים וחצים ירוקים, ועל כל אחד כתוב גובה.</p>
-    <div class="opts"><button data-ar="out" ${wrong?'class="right" disabled':''}><span style="color:#e0322b">●</span> אדום = <b>יציאה</b> מהבסיס לאזורים &nbsp;·&nbsp; <span style="color:#1f9a3a">●</span> ירוק = <b>חזרה</b> לבסיס</button>
-      <button data-ar="back" ${wrong?'class="wrong" disabled':''}><span style="color:#e0322b">●</span> אדום = <b>חזרה</b> לבסיס &nbsp;·&nbsp; <span style="color:#1f9a3a">●</span> ירוק = <b>יציאה</b> לאזורים</button></div>
-    ${wrong?`<p style="margin:12px 0 0">לא. <b style="color:#e0322b">אדום = יציאה</b> מהבסיס לאזורים, <b style="color:#1f9a3a">ירוק = חזרה</b> לבסיס. כל השיעורים במפה בנויים על זה.</p><button class="btn pri" id="arok" style="margin-top:10px">הבנתי, להמשך</button>`:''}
-    <div style="margin-top:12px;border-radius:12px;overflow:hidden;border:1px solid var(--line)"><img src="map.webp" alt="מפת אזורי סנוניות" style="width:100%;display:block"></div></div>`;
-  const done=()=>{ S.arrowsOk=true; save(); renderMap(); };
-  V.querySelectorAll('[data-ar]').forEach(b=>b.onclick=()=>{ if(b.dataset.ar==='out'){ pop('✓',b); aiNudge(true); setTimeout(done,350); } else { aiNudge(false); renderArrowSetup(true); shake(document.getElementById('arq')); } });
-  const ok=document.getElementById('arok'); if(ok) ok.onclick=done;
-}
-
-// ---- free study: tap anything ----
-function mapStudyView(){
-  const s=MS.sel; const marks=s?ring(s.x,s.y,s.id?52:30):'';
-  const side=s?(s.id?`<div class="eyebrow">אזור אימונים</div><h3 style="margin:2px 0;font-size:24px">אזור ${s.id}</h3><p style="margin:4px 0">${explainArea(s)}</p>${s.v?'<div class="verify">⚠ הספרות לא חדות בצילום – אמת מול המפה.</div>':''}`
-    :`<div class="eyebrow">${s.base?'הבסיס':'נקודת דיווח'}</div><h3 style="margin:2px 0;font-size:24px">${escS(s.n)}</h3><p style="margin:4px 0;font-size:15px">${explainPt(s)}</p>${s.v?'<div class="verify">⚠ השם לא חד בצילום – אמת מול המפה.</div>':''}`)
-    :'<div class="mute">גע באזור (מספר כחול) או בנקודת דיווח (משולש) כדי לקבל הסבר.</div>';
-  return {svg:mapSVG(marks,{routes:MS.routes,tapAll:true}), side, below:mapStudy(), bind(){
-    const svg=document.getElementById('msvg');
-    svg.querySelectorAll('[data-ar]').forEach(c=>c.onclick=()=>{ MS.sel=MAP.areas.find(a=>a.id===c.dataset.ar); renderMapKeep(); });
-    svg.querySelectorAll('[data-pt]').forEach(c=>c.onclick=()=>{ MS.sel=ptBy(c.dataset.pt); renderMapKeep(); });
-    V.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ const [k,v]=b.dataset.go.split('|'); MS.sel=k==='a'?MAP.areas.find(a=>a.id===v):ptBy(v); renderMapKeep(); document.getElementById('mbox').scrollIntoView({block:'start',behavior:RM?'auto':'smooth'}); });
-    V.querySelectorAll('[data-tour]').forEach(b=>b.onclick=()=>{ MS.mode='tour'; MS.tour=newTour(+b.dataset.tour); if(innerWidth<760&&MS.zoom<2) MS.zoom=2.2; renderMap(); scrollTo({top:0}); });
-  }};
-}
-function mapStudy(){
-  const mb=S.mapBest;
-  return `<div class="panel"><div class="eyebrow">מה צריך לדעת במפה</div>
-      <p style="margin:6px 0">יישובים, נחלים, אזורי הטיסה (בכחול), נתיבי יציאה (באדום), נתיבי חזרה (בירוק) ונקודות דיווח (משולשים שחורים). ללמוד את שמות ומיקום <b>היישובים הגדולים</b>, <b>הנחלים העיקריים</b>, <b>האזורים</b> (גבולות קרקעיים, מספר האזור, גבהים), <b>נקודות הדיווח</b>, ו<b>נתיבי היציאה והחזרה</b> כולל הגבהים שלידם.</p>
-      <p class="dim" style="margin:0;font-size:13px">לימוד היישובים הקטנים, שאינם נקודות דיווח ואינם על גבולות האזורים – בעדיפות שנייה. השיעורים כאן מתרגלים את האזורים, הנקודות והנתיבים; את היישובים והנחלים לומדים מהמפה עצמה.</p></div>
-    <div class="sec-title"><h2>המסדרונות</h2>${mb&&mb.n?`<span class="mute" style="font-size:13px">דיוק בתרגול: ${Math.round(100*mb.o/mb.n)}%</span>`:''}</div>
-    ${CORR.map((k,ci)=>`<div class="panel corr"><div class="row"><b class="grow"><span style="color:${colHex(k.c)}">●</span> ${escS(corrName(k))}</b><button class="btn" data-tour="${ci}">סיור ✈</button></div>
-      <div class="chain">${k.pts.map((p,i)=>`<span class="cp" data-go="p|${escS(p)}">${escS(p)}</span>${i<k.pts.length-1?`<span class="ca" style="color:${colHex(k.c)}">← ${ltr(legOf(p,k.pts[i+1]).alt)}</span>`:''}`).join('')}</div>
-      <p class="mute" style="font-size:13px;margin:6px 0 0">${k.tip} ממשיכים אל ${k.to}.</p></div>`).join('')}
-    <div class="sec-title"><h2>אזורי אימונים</h2></div>
-    <div class="panel"><table class="mtab"><tr><th>אזור</th><th>גבהים (רגל)</th></tr>${MAP.areas.map(a=>`<tr data-go="a|${a.id}"><td class="mono"><b>${a.id}</b></td><td class="mono">${ltr(a.alt)}${a.v?' <span class="dim">(לאמת)</span>':''}</td></tr>`).join('')}</table>
-    <p class="mute" style="font-size:13px;margin:8px 0 0">${AREA_TIP} המספרים 490/480/500/660/670/680 הם אזורים נוספים שמופיעים במפה בלי גבהי אימון.</p></div>
-    <div class="panel"><p class="mute" style="font-size:13px;margin:0">אדום = יציאה מהבסיס, ירוק = חזרה.</p></div>`;
-}
-
-// ---- guided tour: the plane flies a corridor and explains each stop, then you fly it ----
-function newTour(ci){ return {ci, i:0, phase:'learn', sub:'next', wrong:[], miss:0, opts:null}; }
-function flyTo(from,to,done){
-  const g=document.getElementById('mplane'); MS.busy=true;
-  const r=Math.atan2(to.y-from.y,to.x-from.x)*180/Math.PI+90, t0=performance.now(), dur=RM?1:1300;
-  const step=now=>{ const k=Math.min(1,(now-t0)/dur), e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
-    if(g) g.setAttribute('transform',`translate(${from.x+(to.x-from.x)*e} ${from.y+(to.y-from.y)*e}) rotate(${r})`);
-    if(k<1) requestAnimationFrame(step); else { MS.busy=false; done(); } };
-  requestAnimationFrame(step);
-}
-function tourView(){
-  const T=MS.tour; const pick=`<div class="pick">${CORR.map((k,ci)=>`<button class="${T&&T.ci===ci?'on':''}" data-tc="${ci}"><span style="color:${colHex(k.c)}">●</span> ${escS(corrName(k))}</button>`).join('')}</div>`;
-  const bindPick=()=>V.querySelectorAll('[data-tc]').forEach(b=>b.onclick=()=>{ MS.tour=newTour(+b.dataset.tc); renderMapKeep(); });
-  if(!T) return {svg:mapSVG(''), side:`<div class="eyebrow">סיור מודרך</div><p>מטוס טס לאורך מסדרון ועוצר בכל נקודה עם הסבר. אחר כך אתה טס אותו לבד – והשמות במפה מוסתרים.</p>${pick}`, bind:bindPick};
-  const k=CORR[T.ci], P=k.pts.map(ptBy), n=P.length, cur=P[T.i];
-  const drawn=k.pts.slice(0,T.i).map((p,j)=>legLine(P[j],P[j+1],k.c)).join('');
-  const nextP=P[T.i+1], prevP=P[T.i-1], rot=nextP?Math.atan2(nextP.y-cur.y,nextP.x-cur.x)*180/Math.PI+90:(prevP?Math.atan2(cur.y-prevP.y,cur.x-prevP.x)*180/Math.PI+90:0);
-  const marks=drawn+(T.phase==='learn'?P.map(p=>ring(p.x,p.y,22,'rgba(255,176,32,.5)')).join('')+P.slice(0,T.i+1).map(p=>label(p.x,p.y,p.n)).join(''):P.slice(0,T.i+1).map(p=>label(p.x,p.y,p.n)).join(''));
-  const svg=mapSVG(marks,{plane:{x:cur.x,y:cur.y,r:rot}, blur:T.phase!=='learn'});
-  let side=`<div class="eyebrow" style="color:${colHex(k.c)}">${escS(corrName(k))} · ${T.phase==='learn'?'לומדים':'עכשיו אתה טס'}</div>`;
-  let bind=()=>{};
-  if(T.phase==='learn'){
-    if(T.i<n-1){ const lg=legOf(k.pts[T.i],k.pts[T.i+1]);
-      side+=`<h3 style="margin:4px 0;font-size:22px">${T.i+1}. ${escS(cur.n)}</h3>
-        <p>${T.i===0?'נקודת הפתיחה של המסדרון. ':''}הבא: <b>${escS(nextP.n)}</b>, ${dirWord(cur,nextP)}, בגובה <b class="mono">${ltr(lg.alt)}</b>.</p>${lg.v?'<div class="verify">⚠ רגל זו פחות ברורה בצילום – לאמת.</div>':''}
-        <button class="btn pri block" id="tgo" style="margin-top:10px">טוס ל${escS(nextP.n)} ✈</button>`;
-      bind=()=>{ document.getElementById('tgo').onclick=()=>{ if(MS.busy) return; flyTo(cur,nextP,()=>{ T.i++; renderMapKeep(); }); }; };
-    } else {
-      side+=`<h3 style="margin:4px 0;font-size:22px">${escS(cur.n)} – סוף המסדרון</h3><p>מכאן ממשיכים אל ${k.to}.</p><p class="mute" style="font-size:14px">${k.tip}</p>
-        <button class="btn pri block" id="tq">עכשיו אתה – טוס את זה לבד</button>`;
-      bind=()=>{ document.getElementById('tq').onclick=()=>{ Object.assign(T,{phase:'quiz',i:0,sub:'next',wrong:[],miss:0,opts:null}); renderMapKeep(); }; };
-    }
-  } else if(T.phase==='quiz' && T.i<n-1){
-    const right=T.sub==='next'?nextP.n:legOf(k.pts[T.i],k.pts[T.i+1]).alt;
-    if(!T.opts) T.opts=T.sub==='next'?four(right,near(cur,6).map(p=>p.n).filter(x=>x!==k.pts[T.i-1])):four(right,RALT_POOL);
-    side+=`<div class="mute mono" style="font-size:13px">נקודה ${T.i+1}/${n} · טעויות ${T.miss}</div>
-      <h3 style="margin:4px 0;font-size:20px">${T.sub==='next'?`אתה ב${escS(cur.n)}. לאן ממשיכים?`:`${escS(cur.n)} ← ${escS(nextP.n)}: באיזה גובה?`}</h3>
-      <div class="opts">${T.opts.map((o,j)=>`<button class="${T.wrong.includes(j)?'wrong':''}" data-to="${j}" ${T.wrong.includes(j)?'disabled':''}>${ltr(o)}</button>`).join('')}</div>
-      ${T.wrong.length?`<p class="mute" style="font-size:14px;margin:8px 0 0">${T.sub==='next'?`רמז: הנקודה הבאה נמצאת ${dirWord(cur,nextP)} מכאן.`:`רמז: ${k.tip}`}</p>`:''}`;
-    bind=()=>V.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>{ if(MS.busy) return; const j=+b.dataset.to;
-      if(T.opts[j]!==right){ T.wrong.push(j); T.miss++; track('map','tour:'+k.id+':'+T.i+T.sub,false); aiNudge(false); renderMapKeep(); shake(document.getElementById('mside')); return; }
-      if(!T.wrong.length) track('map','tour:'+k.id+':'+T.i+T.sub,true);
-      pop('✓',b); T.wrong=[]; T.opts=null;
-      if(T.sub==='next'){ T.sub='alt'; renderMapKeep(); }
-      else flyTo(cur,nextP,()=>{ T.i++; T.sub='next'; renderMapKeep(); }); });
-  } else {
-    if(!T.saved){ T.saved=true; const mb=S.mapBest||{n:0,o:0}; mb.n+=n-1; mb.o+=Math.max(0,n-1-T.miss); S.mapBest=mb; logEv('m',T.miss===0); save(); if(!T.miss) flyBy(true); }
-    side+=`<h3 style="margin:4px 0;font-size:22px">הגעת ל${escS(cur.n)} ✓</h3><p>${T.miss?`${T.miss} טעויות בדרך – שווה לעשות סיבוב נוסף.`:'בלי טעויות. מעולה.'}</p><p class="mute" style="font-size:14px">${k.tip}</p>
-      <div class="row"><button class="btn pri grow" id="tre">שוב</button><button class="btn grow" id="tnx">המסדרון הבא</button></div>`;
-    bind=()=>{ document.getElementById('tre').onclick=()=>{ MS.tour=newTour(T.ci); renderMapKeep(); }; document.getElementById('tnx').onclick=()=>{ MS.tour=newTour((T.ci+1)%CORR.length); renderMapKeep(); }; };
-  }
-  side+=`<div style="margin-top:14px">${pick}</div>`;
-  return {svg, side, focus:cur, bind(){ bind(); bindPick(); }};
-}
-
-// ---- route builder: tap the points in order ----
-function buildView(){
-  const B=MS.build;
-  const pick=`<div class="pick">${CORR.map((k,ci)=>`<button class="${B&&B.ci===ci?'on':''}" data-bc="${ci}">${escS(k.pts[0])} → ${escS(k.pts[k.pts.length-1])}</button>`).join('')}</div>`;
-  const bindPick=()=>V.querySelectorAll('[data-bc]').forEach(b=>b.onclick=()=>{ MS.build={ci:+b.dataset.bc, i:0, miss:0, stepMiss:0, msg:''}; renderMapKeep(); });
-  if(!B) return {svg:mapSVG(''), side:`<div class="eyebrow">בנה מסלול</div><p>בחר מסלול. השמות במפה מוסתרים: אתה מתחיל בנקודה הראשונה, וצריך לגעת בעיגולים של נקודות הדיווח לפי הסדר. כל נגיעה נכונה משרטטת את הרגל ומראה את הגובה.</p>${pick}`, bind:bindPick};
-  const k=CORR[B.ci], P=k.pts.map(ptBy), n=P.length, cur=P[B.i], done=B.i>=n-1;
-  let marks=k.pts.slice(0,B.i).map((p,j)=>legLine(P[j],P[j+1],k.c)).join('')+P.slice(0,B.i+1).map(p=>label(p.x,p.y,p.n)).join('')+ring(cur.x,cur.y,26,'#ffb020');
-  if(!done && B.stepMiss>=2) marks+=ring(P[B.i+1].x,P[B.i+1].y,30,'#3dd283');
-  if(B.bad) marks+=`<circle cx="${B.bad.x}" cy="${B.bad.y}" r="16" fill="#ff5d50" stroke="#000" stroke-width="3"/>`;
-  const legs=k.pts.slice(0,B.i).map((p,j)=>`<div class="rrow"><span style="color:${colHex(k.c)}">${j+1}</span><span class="grow">${escS(p)} ← ${escS(k.pts[j+1])}</span><b class="mono">${ltr(legOf(p,k.pts[j+1]).alt)}</b></div>`).join('');
-  let side=`<div class="eyebrow" style="color:${colHex(k.c)}">${escS(corrName(k))}</div>`;
-  if(!done) side+=`<h3 style="margin:4px 0;font-size:20px">אתה ב${escS(cur.n)}. גע בנקודה הבאה במפה.</h3>${B.msg?`<p style="margin:6px 0">${B.msg}</p>`:''}<div class="mute mono" style="font-size:13px">רגל ${B.i+1}/${n-1} · טעויות ${B.miss}</div>`;
-  else { if(!B.saved){ B.saved=true; const mb=S.mapBest||{n:0,o:0}; mb.n+=n-1; mb.o+=Math.max(0,n-1-B.miss); S.mapBest=mb; logEv('m',B.miss===0); save(); if(!B.miss) flyBy(true); }
-    side+=`<h3 style="margin:4px 0;font-size:22px">המסלול שלם ✓</h3><p>${B.miss?`${B.miss} טעויות.`:'בלי טעויות.'} ${k.tip}</p><button class="btn pri block" id="bre">שוב</button>`; }
-  side+=`<div style="margin-top:10px">${legs}</div><div style="margin-top:12px">${pick}</div>`;
-  return {svg:mapSVG(marks,{blur:true,dots:true}), side, focus:cur, bind(){ bindPick();
-    const r=document.getElementById('bre'); if(r) r.onclick=()=>{ MS.build={ci:B.ci,i:0,miss:0,stepMiss:0,msg:''}; renderMapKeep(); };
-    if(done) return;
-    document.getElementById('msvg').onclick=e=>{ const m=svgPt(e), p=nearestPt(m), want=P[B.i+1];
-      if(!p){ B.msg='גע באחד העיגולים – כל עיגול הוא נקודת דיווח.'; B.bad=null; renderMapKeep(); return; }
-      if(p===cur) return;
-      if(p===want){ const lg=legOf(cur.n,want.n); track('map','build:'+k.id+':'+B.i,B.stepMiss===0);
-        B.msg=`✓ ${escS(want.n)} – הרגל ${escS(cur.n)} ← ${escS(want.n)} בגובה <b class="mono">${ltr(lg.alt)}</b>.`; B.i++; B.stepMiss=0; B.bad=null; aiNudge(true); renderMapKeep(); return; }
-      B.miss++; B.stepMiss++; B.bad=p; aiNudge(false);
-      const skip=k.pts.indexOf(p.n)>B.i+1;
-      B.msg=`✗ זו ${escS(p.n)}. ${skip?'דילגת – יש נקודה לפניה. ':''}הנקודה הבאה נמצאת ${dirWord(cur,want)} מ${escS(cur.n)}${B.stepMiss>=2?' (מסומנת בירוק)':''}.`;
-      renderMapKeep(); shake(document.getElementById('mside')); };
-  }};
-}
-
-// ---- blank map: names are blurred away; place points and areas from memory ----
-function newBlank(help){
-  const items=shuffle([...MAP.pts.map(p=>({t:'pt',o:p})), ...MAP.areas.map(a=>({t:'ar',o:a}))]);
-  return {help, q:items, i:0, done:null, ok:0, tries:0};
-}
-function blankView(){
-  const B=MS.blank;
-  const lv=`<div class="pick"><button class="${B&&B.help?'on':''}" data-bl="1">עם עיגולים (קל)</button><button class="${B&&!B.help?'on':''}" data-bl="0">בלי עזרה (קשה)</button></div>`;
-  const bindLv=()=>V.querySelectorAll('[data-bl]').forEach(b=>b.onclick=()=>{ MS.blank=newBlank(b.dataset.bl==='1'); renderMapKeep(); });
-  if(!B) return {svg:mapSVG('',{blur:true}), side:`<div class="eyebrow">מפה עיוורת</div><p>השמות והמספרים במפה מטושטשים. מקבלים שם של נקודה או אזור – וצריך לגעת איפה הוא. אחרי כל תשובה מופיע הסבר.</p>${lv}`, bind:bindLv};
-  if(B.i>=B.q.length){ if(!B.saved){ B.saved=true; const mb=S.mapBest||{n:0,o:0}; mb.n+=B.tries; mb.o+=B.ok; S.mapBest=mb; save(); }
-    return {svg:mapSVG(MAP.pts.map(p=>label(p.x,p.y,p.n)).join('')+MAP.areas.map(a=>label(a.x,a.y+20,a.id,'#1a4fd0')).join(''),{blur:true}),
-      side:`<h3 style="margin:4px 0;font-size:22px">סיימת ✓</h3><p>${B.ok} מתוך ${B.tries} ניסיונות היו נכונים. מה שטעית בו חזר שוב בסבב.</p><button class="btn pri block" id="bla">שוב</button><div style="margin-top:10px">${lv}</div>`,
-      bind(){ bindLv(); document.getElementById('bla').onclick=()=>{ MS.blank=newBlank(B.help); renderMapKeep(); }; }};
-  }
-  const it=B.q[B.i], o=it.o, isPt=it.t==='pt';
-  let marks=B.q.slice(0,B.i).filter(x=>x.ok).map(x=>x.t==='pt'?label(x.o.x,x.o.y,x.o.n,'#14632e'):label(x.o.x,x.o.y+20,x.o.id,'#14632e')).join('');
-  if(B.done){ marks+=ring(o.x,o.y,isPt?30:60,B.done.ok?'#3dd283':'#ffb020')+(isPt?label(o.x,o.y,o.n):label(o.x,o.y+20,'אזור '+o.id,'#1a4fd0'));
-    if(B.done.tap) marks+=`<circle cx="${B.done.tap.x}" cy="${B.done.tap.y}" r="14" fill="${B.done.ok?'#3dd283':'#ff5d50'}" stroke="#000" stroke-width="3"/>`; }
-  const side=`<div class="mute mono" style="font-size:13px">${B.i+1}/${B.q.length} · ${B.ok} נכונות</div>
-    <h3 style="margin:4px 0;font-size:22px">${isPt?`איפה ${escS(o.n)}?`:`איפה אזור ${o.id}?`}</h3>
-    ${B.done?`<p style="margin:6px 0;color:${B.done.ok?'var(--arc-green)':'var(--arc-red)'}">${B.done.ok?'✓ נכון':'✗ לא שם – הנה המקום (נחזור לזה)'}</p><p style="font-size:15px">${isPt?explainPt(o):explainArea(o)}</p><button class="btn pri block" id="bln">הבא</button>`
-      :`<p class="mute">${B.help&&isPt?'גע בעיגול הנכון.':isPt?'גע במקום של המשולש.':'גע בתוך האזור (ליד המספר).'}</p>`}
-    <div style="margin-top:12px">${lv}</div>`;
-  return {svg:mapSVG(marks,{blur:true,dots:B.help}), side, bind(){ bindLv();
-    const nx=document.getElementById('bln'); if(nx) nx.onclick=()=>{ B.done=null; B.i++; renderMapKeep(); };
-    if(B.done) return;
-    document.getElementById('msvg').onclick=e=>{ const m=svgPt(e); let ok;
-      if(isPt){ const p=B.help?nearestPt(m,40):null; ok=B.help?p===o:Math.hypot(m.x-o.x,m.y-o.y)<70; if(B.help&&!p) return; }
-      else ok=Math.hypot(m.x-o.x,m.y-o.y)<110;
-      B.tries++; if(ok){ B.ok++; it.ok=true; } else B.q.splice(Math.min(B.q.length,B.i+4),0,{...it,ok:false});
-      track('map','blank:'+(isPt?o.n:o.id),ok); logEv('m',ok); aiNudge(ok);
-      B.done={ok, tap:m}; renderMapKeep(); if(!ok) shake(document.getElementById('mside')); };
-  }};
-}
-
-// ---- quick review ----
-function quizView(){
-  const q=MS.q||(MS.q=newMapQ());
-  let marks='';
-  if(q.a && q.t!=='alt') marks=ring(q.a.x,q.a.y,52);
-  if(q.p && q.t==='whichPt') marks=ring(q.p.x,q.p.y,30);
-  if(q.t==='loc' && q.done){ marks=ring(q.p.x,q.p.y,30,'#3dd283')+(q.tap?`<circle cx="${q.tap[0]}" cy="${q.tap[1]}" r="12" fill="${q.ok?'#3dd283':'#ff5d50'}" stroke="#000" stroke-width="3"/>`:''); }
-  if(q.t==='route'){ const a=ptBy(q.r.a), b=ptBy(q.r.b); marks=ring(a.x,a.y,26)+ring(b.x,b.y,26); }
-  const side=`<div class="mute mono" style="font-size:13px">${MS.n} שאלות · ${MS.score} נכונות</div><div style="font-size:19px;font-weight:700;margin:6px 0">${escS(q.txt)}</div>
-    ${q.opts?`<div class="opts">${q.opts.map((o,k)=>{ let c=''; if(q.done){ if(o===q.ans) c='right'; else if(k===q.pk) c='wrong'; } return `<button class="${c}" data-mo="${k}" ${q.done?'disabled':''}>${ltr(o)}</button>`; }).join('')}</div>`
-      :q.done?`<p style="margin:6px 0;color:${q.ok?'var(--arc-green)':'var(--arc-red)'}">${q.ok?'✓ נכון':'✗ לא שם – הנקודה מסומנת בירוק'}</p>`:'<p class="mute" style="margin:6px 0">השמות מוסתרים. הגדל את המפה אם צריך, וגע בעיגול הנכון.</p>'}
-    ${q.done?`<p style="font-size:14px;margin:8px 0 0">${q.why}</p><button class="btn pri" id="mnext" style="margin-top:10px">הבא</button>`:''}`;
-  return {svg:mapSVG(marks,{blur:!q.done, dots:q.t==='loc'&&!q.done}), side, bind(){
-    V.querySelectorAll('[data-mo]').forEach(b=>b.onclick=()=>{ if(q.done) return; q.pk=+b.dataset.mo; q.ok=q.opts[q.pk]===q.ans; mapAnswer(q); });
-    if(q.t==='loc' && !q.done) document.getElementById('msvg').onclick=e=>{ const m=svgPt(e), p=nearestPt(m,40); if(!p) return; q.tap=[m.x,m.y]; q.ok=p===q.p; mapAnswer(q); };
-    const nx=document.getElementById('mnext'); if(nx) nx.onclick=()=>{ MS.q=null; renderMapKeep(); };
-  }};
-}
+function renderMapKeep(){ const y=scrollY; renderMap(); scrollTo({top:y}); }
 function mapAnswer(q){
-  q.done=true; MS.n++; if(q.ok) MS.score++;
+  q.done=true; MS.n++; if(q.ok){ MS.score++; MS.streak++; } else MS.streak=0;
   track('map', q.key, q.ok); logEv('m', q.ok); aiNudge(q.ok);
   const mb=S.mapBest||{n:0,o:0}; mb.n++; if(q.ok) mb.o++; S.mapBest=mb; save();
   renderMapKeep(); if(!q.ok) shake(document.getElementById('mside')); else pop('✓', document.getElementById('mside'));
@@ -2440,7 +2240,7 @@ function renderSim(){
       <div class="panel"><p class="mute" style="margin:0 0 10px">אותו תא טייס, אבל המטוס טס: המהירות, הגובה וקצב הנסיקה מגיבים למצערת, לאף ולמדפים לפי מספרי הבד״ח. ברגע שהבד״ח קובע (20׳ לפני הגובה, במהירות 110 קשר…) אתה בוחר את הסעיף – ומי שמתעכב, המטוס ממשיך לטוס. בסוף רואים באיזה גובה ומהירות התייצבת. מצב אימון/בוחן לפי הבחירה למעלה.</p>
         <div class="trlist">${TRX().map(cl=>{ const b=S.simBest[cl.id]; return `<button class="btn" data-tr="${cl.id}">${escS(cl.t.replace(/^מעבר /,''))} <span class="stars">${starTxt(cl.s)}</span>${b?` <span class="mono dim" style="font-size:12px">${b.acc}%</span>`:''}</button>`; }).join('')}</div></div>
       ${has3D()?`<div class="sec-title"><h2>טיסה במפה</h2><span class="wip">בבנייה · WIP</span></div>
-      <div class="panel"><p class="mute" style="margin:0 0 10px">גרסת ניסוי – עובדים על זה. הקרקע היא מפת האזורים, בלי גבולות ומספרי האזורים: מזהים לפי ערים, כבישים ונקודות דיווח.</p>
+      <div class="panel"><p class="mute" style="margin:0 0 10px">גרסת ניסוי – עובדים על זה. הקרקע היא מפת האזורים, בלי מספרי האזורים: מזהים לפי ערים, כבישים ונקודות דיווח.</p>
         <button class="btn amber block" id="trarea">🗺️ איפה אני? – זיהוי אזור מהאוויר</button></div>`:''}
       <div class="sec-title"><h2>השיאים שלך</h2></div>
       <div class="panel mlist">${list.map(cl=>{ const b=S.simBest[cl.id]; return `<button class="mrow" data-sg="${cl.id}"><span class="t">${escS(cl.t)} <span class="stars">${starTxt(cl.s)}</span>${b&&b.mode==='check'?' <span class="dim" style="font-size:12px">בוחן</span>':''}</span><span class="meter"><i style="width:${b?b.acc:0}%"></i></span><span class="mono" style="font-size:13px">${b?b.acc+'%':'–'}</span></button>`; }).join('')}</div>`;
