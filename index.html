@@ -155,6 +155,14 @@ ol.steps li.cur{background:rgba(108,184,255,.1);border-radius:8px;box-shadow:ins
 ol.steps .hid{color:var(--dim);letter-spacing:.3em}
 ol.steps .mark{margin-inline-start:auto;font-weight:700}
 .ok{color:var(--arc-green)} .bad{color:var(--arc-red)}
+ol.steps li.lpcur{background:rgba(108,184,255,.12);border-radius:8px;box-shadow:inset 3px 0 0 var(--sky)}
+ol.steps .hint{color:var(--amber);letter-spacing:.04em}
+ol.steps .mark.h{color:var(--amber);font-size:12px}
+.lp{position:fixed;inset-inline:0;bottom:0;z-index:30;background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -10px 28px rgba(0,0,0,.45);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px))}
+.lp .in{max-width:880px;margin:0 auto;padding-inline:16px;display:grid;gap:8px}
+.lp .lpline{font-size:17px;line-height:1.5;min-height:26px}
+.lp select{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:3px 6px;color:var(--ink)}
+body.lp-on .wrap{padding-bottom:200px}
 .dock{position:sticky;bottom:0;background:linear-gradient(0deg,var(--bg) 70%,rgba(10,16,23,0));padding:16px 0 calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;z-index:5}
 
 /* Quiz */
@@ -1004,7 +1012,7 @@ const starsSel=document.getElementById('stars'), instrBox=document.getElementByI
 starsSel.value=S.stars; instrBox.checked=S.instr;
 starsSel.onchange=()=>{ S.stars=starsSel.value; save(); Q=null; QZ=null; render(); };
 instrBox.onchange=()=>{ S.instr=instrBox.checked; save(); Q=null; render(); };
-function go(t){ tab=t; document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.t===t)); render(); scrollTo({top:0,behavior:RM?'auto':'smooth'}); }
+function go(t){ if(LP && t!==LP.tab) lpStop(); tab=t; document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.t===t)); render(); scrollTo({top:0,behavior:RM?'auto':'smooth'}); }
 document.getElementById('tabs').onclick=e=>{ const t=e.target.closest('button')?.dataset.t; if(t) go(t); };
 function updateHeader(){
   const st=streak(); document.getElementById('streak').innerHTML=`🔥 <b>${st}</b> ימים`;
@@ -1012,7 +1020,7 @@ function updateHeader(){
 }
 function render(){
   updateHeader();
-  if(tab!=='sim'){ auSet(0,false); try{ speechSynthesis.cancel(); }catch(e){} document.body.style.overflow=''; }
+  if(tab!=='sim'){ auSet(0,false); if(!LP) try{ speechSynthesis.cancel(); }catch(e){} document.body.style.overflow=''; }
   document.getElementById('filters').hidden = tab==='dict'||tab==='map';
   ({home:renderHome, cards:renderCards, sim:renderSim, recite:renderRecite, quiz:renderQuiz, map:renderMap, dict:renderDict, read:renderRead})[tab]();
 }
@@ -1130,7 +1138,7 @@ function renderCards(){
     V.innerHTML=`<div class="panel rivets fc"><div style="width:180px;margin:0 auto">${PLANE}</div><h2 style="font-size:26px">נחתת. סיימת להיום</h2>
       <div class="mute">${fresh} כרטיסים חדשים עוד לא נלמדו. כרטיסים חדשים ביום:
       <select id="nl" style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 8px">${[10,20,30,50,100,1000].map(n=>`<option ${n==S.newLimit?'selected':''}>${n}</option>`).join('')}</select></div>
-      <div class="row" style="justify-content:center"><button class="btn pri" id="more" ${fresh?'':'disabled'}>עוד 10 חדשים</button><button class="btn" id="ahead">חזרה מוקדמת (20)</button><button class="btn" id="tosim">לסימולטור</button></div></div>`;
+      <div class="row" style="justify-content:center"><button class="btn pri" id="more" ${fresh?'':'disabled'}>עוד 10 חדשים</button><button class="btn" id="ahead">חזרה מוקדמת (20)</button><button class="btn" id="tosim">לסימולטור</button>${canSpeak()?'<button class="btn" data-lpc>🎧 כרטיסיות קוליות</button>':''}</div></div>`;
     document.getElementById('nl').onchange=e=>{ S.newLimit=+e.target.value; save(); Q=null; render(); };
     document.getElementById('more').onclick=()=>{ Q=buildQueue(10); render(); };
     document.getElementById('ahead').onclick=()=>{ Q=buildQueue(0,true); render(); };
@@ -1139,7 +1147,7 @@ function renderCards(){
     return;
   }
   const h=cardHTML(cur), isNew=!S.p[cur.id], total=Q.length+1;
-  V.innerHTML=`<div class="row" style="margin-bottom:8px"><span class="mute grow" style="font-size:13px">נותרו בסבב: <b class="mono" style="color:var(--ink)">${total}</b></span>${isNew?'<span class="chip" style="color:var(--amber)">חדש</span>':''}<span class="chip">עמ׳ ${cur.cl.p}</span></div>
+  V.innerHTML=`<div class="row" style="margin-bottom:8px"><span class="mute grow" style="font-size:13px">נותרו בסבב: <b class="mono" style="color:var(--ink)">${total}</b></span>${isNew?'<span class="chip" style="color:var(--amber)">חדש</span>':''}<span class="chip">עמ׳ ${cur.cl.p}</span>${canSpeak()?'<button class="btn sm" data-lpc>🎧 כרטיסיות קוליות</button>':''}</div>
     <div class="panel rivets fc" id="fc">
       <div class="ctx">${h.ctx}</div>
       <div class="q">${h.q}</div>
@@ -1177,39 +1185,44 @@ function renderRecite(){
   while(R.idx<cl.items.length && skip(cl.items[R.idx])) R.idx++;
   const done=R.idx>=cl.items.length;
   const stepIdx=cl.items.filter(it=>!skip(it)), steps=stepIdx.length;
-  const passed=stepIdx.filter(it=>it.i<R.idx).length, right=Object.values(R.res).filter(Boolean).length;
+  const passed=stepIdx.filter(it=>it.i<R.idx).length, right=Object.values(R.res).filter(v=>v===true).length;
   const best=S.best[cl.id];
   const rows=cl.items.map((it,i)=>{
     const open=i<R.idx || (i===R.idx && R.shown) || done;
     const cls=[it.kind, i===R.idx&&!done?'cur':''].join(' ');
-    const mark=R.res[i]===true?'<span class="mark ok">✓</span>':R.res[i]===false?'<span class="mark bad">✗</span>':'';
+    const mark=R.res[i]==='h'?'<span class="mark h">רמז</span>':R.res[i]===true?'<span class="mark ok">✓</span>':R.res[i]===false?'<span class="mark bad">✗</span>':'';
     const n=it.kind==='step'||it.kind==='grey'?it.n:'';
-    const body=open?F(it.text):'<span class="hid">• • •</span>';
+    const body=open?F(it.text):(i===R.idx&&R.hint)?hintHTML(cl,it,R.hint):'<span class="hid">• • •</span>';
     return `<li class="${cls}"><span class="n">${n}</span><span class="grow">${body}</span>${mark}</li>`;
   }).join('');
   const pct=steps?passed/steps:0;
   V.innerHTML=`<div class="row" style="margin-bottom:10px"><select id="rsel" class="grow" style="background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px">${list.map(c=>`<option value="${c.id}" ${c===cl?'selected':''}>${escS(c.t)} ${starTxt(c.s)}</option>`).join('')}</select>
-      <button class="btn" id="rre">מההתחלה</button></div>
+      ${canSpeak()?`<button class="btn" id="rsay" aria-pressed="${!!S.reciteSay}">${S.reciteSay?'🔊':'🔇'} הקראה</button>`:''}<button class="btn" id="rre">מההתחלה</button></div>
     <div class="strip" aria-hidden="true"><div class="pl" style="inset-inline-start:calc(${(pct*100).toFixed(1)}% - ${pct*56}px)">${PLANE}</div></div>
     <div class="panel rivets"><div class="row"><h2 class="grow" style="font-size:20px">${escS(cl.t)} <span class="stars">${starTxt(cl.s)}</span></h2><span class="mute mono" style="font-size:13px">${passed}/${steps}${best!=null?` · שיא ${best}%`:''}</span></div>
       ${cl.sub?`<div class="mute" style="font-size:14px">${escS(cl.sub)}</div>`:''}<ol class="steps">${rows}</ol></div>
-    <div class="dock">${done?`<div class="panel" style="width:100%;margin:0;text-align:center"><h2 style="font-size:24px">${right}/${steps} · ${Math.round(100*right/steps)}%</h2><div class="mute" style="font-size:14px">סעיפים שטעית בהם נכנסו לחזרה בכרטיסיות</div><button class="btn pri" id="rre2" style="margin-top:10px">שוב</button></div>`
+    <div class="dock">${done?`<div class="panel" style="width:100%;margin:0;text-align:center"><h2 style="font-size:24px">${right}/${steps} · ${Math.round(100*right/steps)}%</h2><div class="mute" style="font-size:14px">סעיפים שטעית בהם או שנעזרת בהם ברמז נכנסו לחזרה בכרטיסיות</div><button class="btn pri" id="rre2" style="margin-top:10px">שוב</button></div>`
       : R.shown?`<button class="btn block g1" id="rno">טעיתי (1)</button><button class="btn block g3" id="ryes">ידעתי (2)</button>`
-      :`<button class="btn pri block" id="rshow">אמרתי – הצג ${reciteLabel(cl.items[R.idx])} (רווח)</button>`}</div>`;
+      :`${(R.hint||0)<2?`<button class="btn" id="rhint" style="min-width:120px">${R.hint?'עוד רמז':'רמז'} (H)</button>`:''}<button class="btn pri block" id="rshow">אמרתי – הצג ${reciteLabel(cl.items[R.idx])} (רווח)</button>`}</div>`;
   document.getElementById('rsel').onchange=e=>{ R={cl:D.find(c=>c.id===e.target.value), idx:0, res:{}, shown:false}; render(); };
   document.getElementById('rre').onclick=()=>{ R={cl, idx:0, res:{}, shown:false}; render(); };
   const r2=document.getElementById('rre2'); if(r2) r2.onclick=()=>{ R={cl, idx:0, res:{}, shown:false}; render(); };
   const sh=document.getElementById('rshow'); if(sh) sh.onclick=()=>{ R.shown=true; renderRecite(); };
   const y=document.getElementById('ryes'); if(y){ y.onclick=()=>reciteMark(true); document.getElementById('rno').onclick=()=>reciteMark(false); }
+  const rh=document.getElementById('rhint'); if(rh) rh.onclick=()=>{ R.hint=(R.hint||0)+1; renderRecite(); };
+  const rs=document.getElementById('rsay'); if(rs) rs.onclick=()=>{ S.reciteSay=!S.reciteSay; save(); if(!S.reciteSay) try{ speechSynthesis.cancel(); }catch(e){} renderRecite(); };
+  if(R.shown && S.reciteSay && R.said!==R.idx && !done && canSpeak()){ R.said=R.idx; speak(sayItem(cl, cl.items[R.idx])); }
   const c=V.querySelector('li.cur'); if(c) c.scrollIntoView({block:'center',behavior:RM?'auto':'smooth'});
 }
 function reciteMark(ok){
   const cl=R.cl, i=R.idx;
-  R.res[i]=ok; track(cl.id, i, ok); logEv('r', ok); aiNudge(ok);
-  if(!ok) sendToReview(cl.items[i]);
-  R.idx++; R.shown=false;
+  // A line recalled only with a hint counts as not known yet: it goes back to the flashcards.
+  const hinted=!!R.hint;
+  R.res[i]=ok?(hinted?'h':true):false; track(cl.id, i, ok&&!hinted); logEv('r', ok&&!hinted); aiNudge(ok);
+  if(!ok||hinted) sendToReview(cl.items[i]);
+  R.idx++; R.shown=false; R.hint=0;
   const rest=cl.items.slice(R.idx).some(it=>!reciteSkip(it));
-  if(!rest){ const v=Object.values(R.res), pct=Math.round(100*v.filter(Boolean).length/v.length);
+  if(!rest){ const v=Object.values(R.res), pct=Math.round(100*v.filter(x=>x===true).length/v.length);
     S.best[cl.id]=Math.max(S.best[cl.id]||0, pct); Q=null; flyBy(true); }
   save(); render();
 }
@@ -1835,7 +1848,7 @@ let OPEN='';
 function renderRead(){
   let h=`<div class="panel legend"><div class="eyebrow">מקרא מתוך החוברת</div>
     <p style="margin:6px 0"><span class="stars">***</span> בע״פ – נבחנים עליהם בהסבה ובטיסות · <span class="stars">**</span> בע״פ לטיסות – לא נבחנים בהסבה · <span class="stars">*</span> עם בד״ח פתוח</p>
-    <p style="margin:4px 0;font-size:14px"><span class="ins">{סוגריים מסולסלים}</span> פעולות מדריך · <span class="sq">#סולמית#</span> נהלי טייסת · בד״ח בלי כוכביות לא סומן בחוברת</p></div>`;
+    <p style="margin:4px 0;font-size:14px"><span class="ins">{סוגריים מסולסלים}</span> פעולות מדריך · <span class="sq">#סולמית#</span> נהלי טייסת · בד״ח בלי כוכביות לא סומן בחוברת</p>${canSpeak()?`<div class="row" style="margin-top:10px">${lpButtons('*').replace('🔊 האזן','🔊 האזן לכל הבד״חים')}</div>`:''}</div>`;
   let sec='';
   for(const cl of visible()){
     if(cl.sec!==sec){ sec=cl.sec; h+=`<div class="sec-title"><h2>${escS(sec)}</h2></div>`; }
@@ -1847,16 +1860,177 @@ function renderRead(){
       <ol class="steps">${cl.items.map(it=>`<li class="${it.kind}"><span class="n">${it.kind==='step'||it.kind==='grey'?it.n:''}</span><span class="grow">${
         cl.data?`${F(it.q)}: <b class="mono">${F(it.a)}</b>${it.x?` <span class="mute">(${F(it.x)})</span>`:''}`:F(it.text)}${it.kind==='grey'?' <span class="mute">(באפור בחוברת)</span>':''}</span></li>`).join('')}</ol>
       <div style="margin-top:12px">${termChips(cl.items.map(it=>it.text+' '+(it.a||'')).join(' '))}</div>
-      ${!cl.data?`<div class="row" style="margin-top:12px"><button class="btn" data-r="${cl.id}">דקלם</button><button class="btn" data-s="${cl.id}">בסימולטור</button></div>`:''}</div></details>`;
+      <div class="row" style="margin-top:12px">${lpButtons(cl.id)}${!cl.data?`<button class="btn" data-r="${cl.id}">דקלם</button><button class="btn" data-s="${cl.id}">בסימולטור</button>`:''}</div></div></details>`;
   }
   h+=`<div class="row" style="margin-top:24px"><button class="btn g1" id="reset">איפוס כל ההתקדמות</button></div>`;
-  V.innerHTML=h;
+  V.innerHTML=h; if(LP) lpMark(LP.seq[LP.k]);
   if(OPEN){ const el=document.getElementById('cl-'+OPEN); if(el) el.scrollIntoView({block:'start'}); OPEN=''; }
   V.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ R={cl:D.find(c=>c.id===b.dataset.r), idx:0, res:{}, shown:false}; go('recite'); });
   V.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ simStart(D.find(c=>c.id===b.dataset.s)); go('sim'); });
   const rb=document.getElementById('reset');
   rb.onclick=()=>{ if(rb.dataset.arm){ S.p={}; S.best={}; S.newCount=0; S.log={}; S.simBest={}; S.quizBest=0; save(); Q=null; render(); }
     else { rb.dataset.arm='1'; rb.textContent='לחץ שוב כדי למחוק הכל'; setTimeout(()=>{ if(rb.isConnected){ delete rb.dataset.arm; rb.textContent='איפוס כל ההתקדמות'; } }, 4000); } };
+}
+
+// ---------- Listening: the checklists read aloud (listen, echo, audio cards) ----------
+// How the voice should say the booklet's abbreviations and English words. Adjust here if a word sounds wrong.
+const SAY_EN={UP:'אַפּ',LAND:'לֶנְד',ALT:'אַלְט',STBY:'סְטֶנְדְבַּיי',BOTH:'בּוֹת׳',BATT:'בָּטֶרִי',VTR:'וִי טִי אָר',ARI:'אֵיי אָר אַיי',CSU:'סִי אֶס יוּ',DOK:'דוֹק',
+  MAN:'מָאן',TEST:'טֶסְט',AUTO:'אוֹטוֹ',ATIS:'אֵייטִיס',COM1:'קוֹם אַחַת',COM2:'קוֹם שְׁתַּיִים',REC:'רֶק',NORMAL:'נוֹרְמָל',G:'ג׳י',VLO:'וִי אֶל אוֹ',VLA:'וִי אֶל אֵיי',
+  VFE:'וִי אֶף אִי',VSO:'וִי אֶס אוֹ',VS:'וִי אֶס',VA:'וִי אֵיי',VNE:'וִי אֶן אִי',VNO:'וִי אֶן אוֹ',VY:'וִי וָואי',VX:'וִי אֶקְס',AFM:'אֵיי אֶף אֶם',psi:'פִּי אֶס אַיי',ON:'אוֹן',OFF:'אוֹף'};
+const SAY_HE={'סל״ד':'סיבובים לדקה','בסל״ד':'בסיבובים לדקה','ק״ג':'קילוגרם','מעפ״ש':'מעל פני השטח','טמפ׳':'טמפרטורת'};
+function sayText(s){
+  let t=String(s).replace(/[‎‏]/g,'').replace(/[{}#*]/g,' ');
+  t=t.replace(/T\/O/g,'טֵייק אוֹף').replace(/ALT AIR/g,'אַלְט אֵייר').replace(/BUS TIE/g,'בָּאס טַיי')
+     .replace(/\bK(\d+)/g,'$1 קשר').replace(/(\d)\s*KIAS\b/g,'$1 קשר');
+  t=t.replace(/[֐-׿]+[״׳][֐-׿]*/g,w=>SAY_HE[w]||w);
+  t=t.replace(/\b[A-Za-z]+\d?\b/g,w=>SAY_EN[w]||w);
+  t=t.replace(/(\d)\s*״/g,'$1 אינץ׳').replace(/(\d)׳(\s*רגל)?/g,'$1 רגל').replace(/¼/g,'רבע').replace(/_{2,}/g,'כמה');
+  t=t.replace(/(\d),(\d{3})/g,'$1$2').replace(/(\d)\s*-\s*(\d)/g,'$1 עד $2').replace(/(^|\s)-(\d)/g,'$1מינוס $2')
+     .replace(/([֐-׿])-/g,'$1 ').replace(/\s\/\s/g,' או ').replace(/[()]/g,', ').replace(/–/g,',');
+  t=t.replace(/([֐-׿])[״"]([֐-׿])/g,'$1$2');
+  return t.replace(/\s+/g,' ').replace(/\s,/g,',').trim();
+}
+const sayItem=(cl,it)=>cl.data?sayText(it.q)+', '+sayText(it.a):sayText(it.text);
+
+function speak(text, onend){
+  let done=false, t0=0, guard=0;
+  const fin=ok=>{ if(done) return; done=true; clearTimeout(guard); if(onend) onend(ok, t0?Date.now()-t0:0); };
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    if(VOICE.v) u.voice=VOICE.v; u.lang=VOICE.v?VOICE.v.lang:'he-IL'; u.rate=S.ttsRate||1;
+    u.onstart=()=>{ t0=Date.now(); }; u.onend=()=>fin(true); u.onerror=()=>fin(false);
+    speak.u=u; // keeps the utterance alive: some browsers drop onend otherwise
+    guard=setTimeout(()=>fin(true), 3000+text.length*160/(S.ttsRate||1));
+    speechSynthesis.speak(u);
+  }catch(e){ fin(false); }
+}
+const canSpeak=()=>'speechSynthesis' in window;
+
+// LP = the player. mode: 'listen' reads in order, 'echo' leaves a pause to repeat each line,
+// 'cards' asks (previous line / the action) and answers after a pause.
+let LP=null, lpLock=null;
+function lpSeq(mode, cls){
+  const out=[];
+  for(const cl of cls){
+    if(cl.instrOnly) continue;
+    if(cls.length>1) out.push({cl, title:true, say:cl.t});
+    for(const it of cl.items){
+      if(it.kind==='grey' || (it.instr && !S.instr)) continue;
+      out.push({cl, it, say:sayItem(cl,it)});
+    }
+  }
+  return out;
+}
+function lpCards(){
+  const now=Date.now(), cs=allCards();
+  const rank=c=>{ const p=S.p[c.id]; return !p?2:p.d<=now?0:p.l>0?1:3; };
+  const pick=shuffle(cs.slice()).sort((a,b)=>rank(a)-rank(b)).slice(0,20);
+  return pick.map(c=>{
+    let q, a, qh, ah;
+    if(c.type==='n'){ const pv=prevStep(c.cl,c.i); q=pv?'אחרי: '+sayText(pv.text):'הסעיף הראשון'; qh=pv?'אחרי: '+F(pv.text):'הסעיף הראשון?'; a=sayText(c.it.text); ah=F(c.it.text); }
+    else { q=sayText(c.it.q)+'?'; a=sayText(c.it.a); [qh,ah]=qa(c.it); qh+=' – ?'; }
+    return {cl:c.cl, it:c.it, card:c, say:c.cl.t+'. '+q, a, qh, ah};
+  });
+}
+function lpStart(mode, cls){
+  if(!canSpeak()) return;
+  lpStop();
+  const seq=mode==='cards'?lpCards():lpSeq(mode, cls);
+  if(!seq.length) return;
+  LP={mode, seq, k:0, phase:'q', playing:true, tok:0, tab, title:mode==='cards'?'כרטיסיות קוליות':cls.length>1?'כל הבד״חים':cls[0].t};
+  try{ if(navigator.wakeLock) navigator.wakeLock.request('screen').then(l=>{ lpLock=l; }).catch(()=>{}); }catch(e){}
+  document.body.classList.add('lp-on');
+  lpPlay();
+}
+function lpStop(){
+  if(!LP) return;
+  LP=null; try{ speechSynthesis.cancel(); }catch(e){}
+  try{ if(lpLock) lpLock.release(); }catch(e){} lpLock=null;
+  document.body.classList.remove('lp-on');
+  const el=document.getElementById('lp'); if(el) el.remove();
+  lpMark(null);
+}
+function lpPlay(){
+  if(!LP) return;
+  const tok=++LP.tok, e=LP.seq[LP.k];
+  if(!e){ LP.playing=false; LP.done=true; lpUI(); return; }
+  LP.playing=true; lpUI(); lpMark(e);
+  const gap=ms=>Math.max(1500, ms*1.3+700);
+  const next=ms=>setTimeout(()=>{ if(LP && LP.tok===tok && LP.playing){ LP.k++; LP.phase='q'; lpPlay(); } }, ms);
+  if(LP.mode==='cards'){
+    if(LP.phase==='q') speak(e.say, ok=>{ if(!LP||LP.tok!==tok||!ok) return;
+      setTimeout(()=>{ if(LP && LP.tok===tok && LP.playing){ LP.phase='a'; lpPlay(); } }, (S.ttsGap||4)*1000); });
+    else speak(e.a, ok=>{ if(LP && LP.tok===tok && ok) next(1300); });
+  } else {
+    speak(e.say, (ok,ms)=>{ if(!LP||LP.tok!==tok||!ok) return;
+      next(e.title?500:LP.mode==='echo'?gap(ms||e.say.length*70):350); });
+  }
+}
+function lpPause(){ if(!LP) return; LP.playing=false; LP.tok++; try{ speechSynthesis.cancel(); }catch(e){} lpUI(); }
+function lpStep(d){
+  if(!LP) return;
+  LP.k=Math.max(0, Math.min(LP.seq.length-1, LP.k+d)); LP.phase='q'; LP.done=false; lpPlay();
+}
+function lpGrade(ok){
+  const e=LP&&LP.seq[LP.k]; if(!e||!e.card||e.graded!=null) return;
+  e.graded=ok; grade(e.card, ok?3:1); lpUI();
+}
+// Highlights the line being read in the full checklist.
+function lpMark(e){
+  V.querySelectorAll('ol.steps li.lpcur').forEach(li=>li.classList.remove('lpcur'));
+  if(!e || !e.it || tab!=='read') return;
+  const d=document.getElementById('cl-'+e.cl.id); if(!d) return;
+  if(!d.open) d.open=true;
+  const li=d.querySelectorAll('ol.steps > li')[e.it.i];
+  if(li){ li.classList.add('lpcur'); li.scrollIntoView({block:'center', behavior:RM?'auto':'smooth'}); }
+}
+function lpUI(){
+  if(!LP) return;
+  let el=document.getElementById('lp');
+  if(!el){ el=document.createElement('div'); el.id='lp'; el.className='lp'; document.body.appendChild(el);
+    el.onclick=ev=>{ const b=ev.target.closest('[data-lp]'); if(!b) return; const a=b.dataset.lp;
+      if(a==='x') lpStop(); else if(a==='pp'){ if(LP.done){ LP.k=0; LP.done=false; LP.phase='q'; lpPlay(); } else if(LP.playing) lpPause(); else lpPlay(); }
+      else if(a==='prev') lpStep(-1); else if(a==='next') lpStep(1);
+      else if(a==='ok') lpGrade(true); else if(a==='bad') lpGrade(false); else if(a==='again' && LP.mode==='cards') lpStart('cards'); };
+    el.onchange=ev=>{ const s=ev.target; if(s.id==='lprate') S.ttsRate=+s.value; else if(s.id==='lpgap') S.ttsGap=+s.value; save(); };
+  }
+  const e=LP.seq[Math.min(LP.k, LP.seq.length-1)], cards=LP.mode==='cards';
+  const line=LP.done?(cards?'הסבב נגמר':'הסתיים')
+    : cards?`<div class="mute" style="font-size:13px">${escS(e.cl.t)}</div>${e.qh}${LP.phase==='a'?`<div class="ok" style="margin-top:4px">${e.ah}</div>`:''}`
+    : e.title?`<b>${escS(e.say)}</b>`:`${e.cl.data?`${F(e.it.q)}: <b>${F(e.it.a)}</b>`:F(e.it.text)}`;
+  const modeName={listen:'האזנה',echo:'חזור אחריי',cards:'כרטיסיות קוליות'}[LP.mode];
+  const graded=cards&&e&&e.graded!=null;
+  el.innerHTML=`<div class="in">
+    <div class="row" style="gap:8px"><span class="chip">${modeName}</span><b class="grow" style="font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escS(LP.title)}</b>
+      <span class="mono dim" style="font-size:12px">${Math.min(LP.k+1,LP.seq.length)}/${LP.seq.length}</span><button class="btn sm" data-lp="x" aria-label="סגור">✕</button></div>
+    <div class="lpline">${line}</div>
+    ${VOICE.v?'':'<div class="mute" style="font-size:12px">לא נמצא קול עברי במכשיר – ההקראה תלויה בקולות שמותקנים בו.</div>'}
+    <div class="row" style="gap:8px">
+      <button class="btn" data-lp="next" aria-label="הבא">⏭</button>
+      <button class="btn pri" data-lp="pp" style="min-width:64px">${LP.playing?'⏸':LP.done?'↺':'▶'}</button>
+      <button class="btn" data-lp="prev" aria-label="הקודם">⏮</button>
+      ${cards&&!LP.done?`<button class="btn g3" data-lp="ok" ${graded?'disabled':''}>${graded&&e.graded?'✓ ידעתי':'ידעתי'}</button><button class="btn g1" data-lp="bad" ${graded?'disabled':''}>${graded&&!e.graded?'✗ לחזרה':'לא ידעתי'}</button>`:''}
+      ${cards&&LP.done?'<button class="btn amber" data-lp="again">עוד סבב</button>':''}
+      <span class="grow"></span>
+      <label class="mute" style="font-size:12px">מהירות <select id="lprate">${[.8,1,1.2,1.5].map(v=>`<option value="${v}" ${(S.ttsRate||1)==v?'selected':''}>×${v}</option>`).join('')}</select></label>
+      ${cards?`<label class="mute" style="font-size:12px">זמן לענות <select id="lpgap">${[2,4,6,8].map(v=>`<option value="${v}" ${(S.ttsGap||4)==v?'selected':''}>${v} שנ׳</option>`).join('')}</select></label>`:''}
+    </div></div>`;
+}
+const lpButtons=(id)=>canSpeak()?`<button class="btn" data-lps="listen" data-cl="${id}">🔊 האזן</button><button class="btn" data-lps="echo" data-cl="${id}">🔁 חזור אחריי</button>`:'';
+V.addEventListener('click',e=>{ if(e.target.closest('[data-lpc]')){ lpStart('cards'); return; } const b=e.target.closest('[data-lps]'); if(!b) return;
+  const cls=b.dataset.cl==='*'?visible():[D.find(c=>c.id===b.dataset.cl)];
+  lpStart(b.dataset.lps, cls); });
+
+// ---------- Recite hints: first letters, then the item's subject in full ----------
+const initials=s=>s.replace(/[\p{L}\p{N}][\p{L}\p{N}״׳'".,\/]*/gu, w=>w[0]+'·'.repeat(Math.min(w.length-1,5)));
+function hintHTML(cl,it,level){
+  const plain=s=>String(s).replace(/[{}#]/g,'');
+  if(level>=2){
+    if(it.a && !cl.data) return `${escS(plain(it.q))} – <span class="hint">${escS(initials(plain(it.a)))}</span>`;
+    const w=plain(it.text).split(' '); return `${escS(w[0])} <span class="hint">${escS(initials(w.slice(1).join(' ')))}</span>`;
+  }
+  return `<span class="hint">${escS(initials(plain(it.text)))}</span>`;
 }
 
 // ---------- Simulator: pick the right action, then watch your hand do it in the cockpit ----------
@@ -1991,7 +2165,8 @@ function fx(kind, dur=1){
 
 // ---------- The check pilot ----------
 const VOICE={v:null};
-function pickVoice(){ try{ VOICE.v=speechSynthesis.getVoices().find(v=>/^he/i.test(v.lang))||null; }catch(e){} }
+// Prefers the natural-sounding online Hebrew voices (Edge, Chrome) over the older built-in ones.
+function pickVoice(){ try{ const he=speechSynthesis.getVoices().filter(v=>/^(he|iw)/i.test(v.lang)); VOICE.v=he.find(v=>/natural|online|google/i.test(v.name))||he[0]||null; if(LP) lpUI(); }catch(e){} }
 try{ speechSynthesis.onvoiceschanged=pickVoice; pickVoice(); }catch(e){}
 const LINES={
   bad:['לא נכון.','לא. תחשוב.','מה אתה עושה?','סדר, חניך. סדר.','אתה בטוח?','זה לא הסעיף.','ככה אתה מתכוון לטוס?','לא. שוב.','עצור. מה הבא בבד״ח?'],
@@ -3238,6 +3413,7 @@ document.addEventListener('keydown',e=>{
     else if(shown && '1234'.includes(k) && k.length===1) doGrade(+k, V.querySelector(`[data-gr="${k}"]`));
   } else if(tab==='recite' && R && R.idx<R.cl.items.length){
     if(!R.shown && k===' '){ e.preventDefault(); R.shown=true; renderRecite(); }
+    else if(!R.shown && e.code==='KeyH' && (R.hint||0)<2){ R.hint=(R.hint||0)+1; renderRecite(); }
     else if(R.shown && (k==='1'||k==='2')) reciteMark(k==='2');
   } else if(tab==='quiz' && TS.qs && TS.i<TS.qs.length){
     const q=TS.qs[TS.i];
